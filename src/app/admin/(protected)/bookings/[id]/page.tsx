@@ -1,20 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Panel, ServicePill, StatusPill } from "@/components/admin/ui";
+import { acknowledgementText } from "@/lib/acknowledgement";
 import { requireAdmin } from "@/lib/auth";
-import { BUSINESS } from "@/lib/env";
-import { adminDisplayName, firstName, formatDate, formatStamp, formatTime } from "@/lib/format";
+import { adminDisplayName, formatDate, formatStamp, formatTime } from "@/lib/format";
 import { serviceDetailRows } from "@/lib/services";
 import type { Booking, StatusChange } from "@/lib/types";
 import { ContactActions, StatusControl } from "./BookingActions";
 
+/** The "Booking Request Received" message, same wording as the automatic confirmation email. */
 function emailDraft(b: Booking) {
-  const subject = `Your ${BUSINESS.name} ${b.service_package} request: ${b.event_type} on ${formatDate(b.event_date)}`;
-  const body =
-    `Hi ${firstName(b.full_name)},\n\n` +
-    `Thank you for your booking request for a ${b.event_type} (${b.service_package}) on ${formatDate(b.event_date)}.\n\n` +
-    `\n\nBest regards,\n${BUSINESS.name}`;
-  return { subject, body };
+  return acknowledgementText(b);
 }
 
 /** Opens a compose window in Gmail (web), already addressed and filled in. */

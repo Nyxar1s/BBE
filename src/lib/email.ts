@@ -1,7 +1,8 @@
 import "server-only";
 import { Resend } from "resend";
 import { BUSINESS, SCHEDULING_URL, SITE_URL } from "@/lib/env";
-import { firstName, formatDate, formatTime } from "@/lib/format";
+import { acknowledgement } from "@/lib/acknowledgement";
+import { formatDate, formatTime } from "@/lib/format";
 import { serviceDetailRows } from "@/lib/services";
 
 export type NewBooking = {
@@ -27,11 +28,11 @@ function esc(s: unknown): string {
   );
 }
 
-function layout(title: string, body: string): string {
+function layout(title: string | null, body: string): string {
   return `<!doctype html><html><body style="margin:0;background:#faf6ea;font-family:Helvetica,Arial,sans-serif;color:#1c1a15">
   <div style="max-width:560px;margin:0 auto;padding:32px 20px">
     <div style="background:#fff;border:1px solid #e9dfc5;border-top:4px solid #b8912f;border-radius:12px;padding:28px">
-      <h1 style="font-family:Georgia,serif;font-weight:600;font-size:22px;margin:0 0 16px">${esc(title)}</h1>
+      ${title ? `<h1 style="font-family:Georgia,serif;font-weight:600;font-size:22px;margin:0 0 16px">${esc(title)}</h1>` : ""}
       ${body}
     </div>
     <p style="text-align:center;color:#8a8069;font-size:12px;margin-top:18px">${esc(BUSINESS.name)} · ${esc(BUSINESS.location)}</p>
@@ -88,22 +89,24 @@ export async function sendNewBookingEmails(b: NewBooking): Promise<void> {
     ),
   };
 
+  const ack = acknowledgement(b);
+  const k = ack.acknowledge;
+  const para = (html: string) => `<p style="margin:0 0 14px;line-height:1.6">${html}</p>`;
   const clientEmail = {
     from,
     to: b.email,
     replyTo: owner,
-    subject: `We received your booking request, ${BUSINESS.name}`,
+    subject: ack.subject,
     html: layout(
-      `Thank you, ${firstName(b.full_name)}!`,
-      `<p style="margin:0 0 12px;line-height:1.6">We've received your booking request. It's now <strong>pending review</strong>. Our team will email you to discuss your event and confirm the arrangements.</p>
-       ${detailsTable(b)}
-       ${
-         SCHEDULING_URL
-           ? `<p style="margin:0 0 12px;line-height:1.6">Want to lock in a consultation time? <a href="${esc(SCHEDULING_URL)}" style="color:#9c7a24;font-weight:600">Pick a meeting slot</a>.</p>`
-           : ""
-       }
-       <p style="margin:0;line-height:1.6">Questions in the meantime? Just reply to this email.</p>
-       <p style="margin:18px 0 0;color:#6b6154;font-size:13px">This is not yet a confirmed booking. Your date is confirmed once we've agreed on the details together.</p>`,
+      null,
+      para(esc(ack.greeting)) +
+        para(esc(ack.thanks)) +
+        para(`${esc(k.before)}<strong>${esc(k.pkg)}</strong>${esc(k.middle)}<strong>${esc(k.date)}</strong>${esc(k.after)}`) +
+        para(esc(ack.review)) +
+        (SCHEDULING_URL
+          ? para(`Want to lock in a consultation time? <a href="${esc(SCHEDULING_URL)}" style="color:#9c7a24;font-weight:600">Pick a meeting slot</a>.`)
+          : "") +
+        `<p style="margin:0;line-height:1.6">${esc(ack.signOff)}<br><strong>${esc(ack.sender)}</strong></p>`,
     ),
   };
 
