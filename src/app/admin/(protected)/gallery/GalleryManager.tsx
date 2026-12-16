@@ -180,7 +180,7 @@ function UploadPanel({ onDone, onError }: { onDone: (published: boolean) => void
           <strong className="text-fg">Choose a photo</strong>
           <span className="text-sm">or drag it here · JPG, PNG, WebP</span>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {preview && <img src={preview} alt="Preview" className="absolute inset-0 h-full w-full object-cover" />}
+          {preview && <img src={preview} alt="Preview" className="absolute inset-0 h-full w-full bg-surface object-contain" />}
         </label>
 
         <div>
@@ -214,7 +214,7 @@ function PhotoCard({ photo: p, onEdit, onResult }: { photo: GalleryPhoto; onEdit
     <div className={`lux-card flex flex-col overflow-hidden ${pending ? "opacity-60" : ""}`}>
       <div className="relative aspect-[4/3] bg-secondary">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={p.image_url} alt={p.caption} loading="lazy" className="h-full w-full object-cover" />
+        <img src={p.image_url} alt={p.caption} loading="lazy" className="h-full w-full object-contain" />
         <span
           className={`absolute top-2.5 left-2.5 rounded-full px-2.5 py-0.5 text-xs font-bold ${
             p.is_published ? "border border-ok/40 bg-black/70 text-ok" : "border border-line bg-black/70 text-muted"
@@ -309,7 +309,7 @@ function EditDialog({
       >
         <h2 id="edit-photo-title" className="gold-text mb-4 text-2xl">Edit photo</h2>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={photo.image_url} alt="" className="mb-4 max-h-[220px] w-full rounded-xl object-cover" />
+        <img src={photo.image_url} alt="" className="mb-4 max-h-[220px] w-full rounded-xl bg-secondary object-contain" />
         <label className="mb-4 block">
           <span className="label">Caption</span>
           <input className="field" required maxLength={120} value={caption} onChange={(e) => setCaption(e.target.value)} autoFocus />

@@ -107,7 +107,13 @@ export default async function HomePage() {
           </ol>
         </section>
 
-        {/* ---------------- 2. SERVICES ---------------- */}
+        {/* ---------------- 2. PORTFOLIO ---------------- */}
+        <section id="gallery" className="mx-auto max-w-[1100px] px-4 py-20 sm:px-6">
+          <SectionTitle eyebrow="Portfolio" title="Our Previous Events" text="See some of the celebrations we have helped create." />
+          <Gallery photos={photos} />
+        </section>
+
+        {/* ---------------- 3. SERVICES ---------------- */}
         <section id="services" className="bg-secondary py-20">
           <div className="mx-auto max-w-[1100px] px-4 sm:px-6">
             <SectionTitle eyebrow="What We Offer" title="Choose Your Service" text="Two ways to work with us. Pick one to start your booking." />
@@ -179,12 +185,6 @@ export default async function HomePage() {
               ))}
             </div>
           </div>
-        </section>
-
-        {/* ---------------- 3. PORTFOLIO ---------------- */}
-        <section id="gallery" className="mx-auto max-w-[1100px] px-4 py-20 sm:px-6">
-          <SectionTitle eyebrow="Portfolio" title="Our Previous Events" text="See some of the celebrations we have helped create." />
-          <Gallery photos={photos} />
         </section>
       </main>
 
