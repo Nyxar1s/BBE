@@ -9,8 +9,9 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 const LINKS = [
   { href: "/#home", label: "Home" },
   { href: "/#process", label: "How It Works" },
-  { href: "/#services", label: "Services" },
   { href: "/#gallery", label: "Our Events" },
+  { href: "/#services", label: "Services" },
+  { href: "/faq", label: "FAQ" },
   { href: "#contact", label: "Contact" },
 ];
 

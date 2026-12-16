@@ -26,6 +26,11 @@ const CommonSchema = z.object({
   service_package: z.enum(SERVICE_PACKAGES),
   full_name: z.string().trim().min(2, "Please enter your full name.").max(120),
   email: z.string().trim().toLowerCase().email("Please enter a valid email address.").max(254),
+  phone: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/\s+/g, " "))
+    .refine((v) => /^\+?\(?[0-9][0-9 ()-]{6,19}$/.test(v) && /^(\D*\d){7,15}\D*$/.test(v), "Please enter a valid contact number, e.g. 0917 123 4567."),
   event_type: z.enum(EVENT_TYPES, { errorMap: () => ({ message: "Please choose an event type." }) }),
   event_date: ymd,
   guest_count: z
@@ -39,6 +44,9 @@ const CommonSchema = z.object({
     .transform((v) => v || null),
   meeting_location: z.union([z.literal(""), z.enum(MEETING_LOCATIONS)]).transform((v) => v || null),
   details: optionalText(5000),
+  consent: z.literal("yes", {
+    errorMap: () => ({ message: "Please agree to the Terms and Conditions and the Data Privacy Notice." }),
+  }),
 });
 
 const FullServiceSchema = z.object({
@@ -97,7 +105,7 @@ export async function submitBooking(formData: FormData): Promise<BookingFormStat
     return { status: "error", message: CHECK_FIELDS, fieldErrors };
   }
 
-  const data = common.data;
+  const { consent: _consent, ...data } = common.data;
   const minDate = earliestAllowedDate();
   if (data.event_date < minDate) {
     return { status: "error", message: CHECK_FIELDS, fieldErrors: { event_date: "The event date can't be in the past." } };
@@ -111,20 +119,23 @@ export async function submitBooking(formData: FormData): Promise<BookingFormStat
     id: crypto.randomUUID(),
     ...data,
     service_details: specific.data as ServiceDetails,
+    consented_at: new Date().toISOString(),
   };
 
   const db = createPublicClient();
   let { error } = await db.from("bookings").insert(booking);
 
-  // If migration 002 hasn't been run yet, the service_details column won't exist.
-  // Save the answers inside "details" instead so no booking is lost.
-  if (error && /service_details/.test(error.message)) {
-    console.warn("bookings.service_details column missing: run supabase/migrations/002_service_details.sql");
-    const { service_details, ...rest } = booking;
-    const extra = serviceDetailRows(rest.service_package, service_details)
-      .map(([k, v]) => `${k}: ${v}`)
-      .join("\n");
-    ({ error } = await db.from("bookings").insert({ ...rest, details: [extra, rest.details].filter(Boolean).join("\n\n") }));
+  // If migrations 002/003 haven't been run yet, the newer columns won't exist.
+  // Save those answers inside "details" instead so no booking is lost.
+  if (error && /service_details|phone|consented_at/.test(error.message)) {
+    console.warn("bookings is missing newer columns: run supabase/migrations/002_service_details.sql and 003_phone_and_consent.sql");
+    const { service_details, phone, consented_at, ...rest } = booking;
+    const extra = [
+      `Contact number: ${phone}`,
+      ...serviceDetailRows(rest.service_package, service_details).map(([k, v]) => `${k}: ${v}`),
+      `Agreed to Terms and Privacy Notice: ${consented_at}`,
+    ].join("\n");
+    ({ error } = await db.from("bookings").insert({ ...rest, details: [extra, rest.details].filter(Boolean).join("\n\n").slice(0, 5000) }));
   }
 
   if (error) {

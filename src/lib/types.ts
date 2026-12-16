@@ -15,6 +15,7 @@ export type Booking = {
   id: string;
   full_name: string;
   email: string;
+  phone: string | null;
   event_type: string;
   service_package: ServicePackage;
   event_date: string; // YYYY-MM-DD
@@ -24,6 +25,7 @@ export type Booking = {
   meeting_location: string | null;
   details: string | null;
   service_details: Record<string, unknown> | null;
+  consented_at: string | null;
   status: BookingStatus;
   created_at: string;
   updated_at: string;

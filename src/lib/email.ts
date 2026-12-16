@@ -8,6 +8,7 @@ export type NewBooking = {
   id: string;
   full_name: string;
   email: string;
+  phone: string;
   event_type: string;
   service_package: string;
   event_date: string;
@@ -17,6 +18,7 @@ export type NewBooking = {
   meeting_location: string | null;
   details: string | null;
   service_details: unknown;
+  consented_at: string;
 };
 
 function esc(s: unknown): string {
@@ -39,6 +41,7 @@ function layout(title: string, body: string): string {
 function detailsTable(b: NewBooking): string {
   const meeting = [b.meeting_date ? formatDate(b.meeting_date) : "", formatTime(b.meeting_time)].filter(Boolean).join(" at ");
   const rows: [string, string][] = [
+    ["Contact number", b.phone],
     ["Event", b.event_type],
     ["Package", b.service_package],
     ["Preferred date", formatDate(b.event_date)],
@@ -78,7 +81,7 @@ export async function sendNewBookingEmails(b: NewBooking): Promise<void> {
     html: layout(
       `New ${b.service_package} request`,
       `<p style="margin:0 0 4px;font-size:16px;font-weight:600">${esc(b.full_name)}</p>
-       <p style="margin:0 0 12px"><a href="mailto:${esc(b.email)}" style="color:#9c7a24">${esc(b.email)}</a></p>
+       <p style="margin:0 0 12px"><a href="mailto:${esc(b.email)}" style="color:#9c7a24">${esc(b.email)}</a> · <a href="tel:${esc(b.phone.replace(/[^\d+]/g, ""))}" style="color:#9c7a24">${esc(b.phone)}</a></p>
        ${detailsTable(b)}${notes}
        <p style="margin:22px 0 0"><a href="${esc(`${SITE_URL}/admin/bookings/${b.id}`)}" style="display:inline-block;background:#b8912f;color:#14120d;text-decoration:none;font-weight:700;padding:11px 20px;border-radius:30px">Open in dashboard</a></p>
        <p style="color:#6b6154;font-size:13px;margin-top:14px">Reply to this email to contact the client directly.</p>`,

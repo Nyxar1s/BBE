@@ -80,7 +80,23 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
         <div className="space-y-6">
           <Panel title="Contact">
             <div className="p-5">
-              <Details rows={[["Email", b.email], ["Submitted", formatStamp(b.created_at)]]} />
+              <Details
+                rows={[
+                  ["Email", b.email],
+                  [
+                    "Contact number",
+                    b.phone ? (
+                      <a href={`tel:${b.phone.replace(/[^\d+]/g, "")}`} className="text-gold-strong hover:underline">
+                        {b.phone}
+                      </a>
+                    ) : (
+                      "Not provided"
+                    ),
+                  ],
+                  ["Submitted", formatStamp(b.created_at)],
+                  ["Privacy consent", b.consented_at ? `Agreed ${formatStamp(b.consented_at)}` : "Not recorded"],
+                ]}
+              />
               <ContactActions id={b.id} email={b.email} gmail={gmailFor(b)} mailto={mailtoFor(b)} status={b.status} />
             </div>
           </Panel>

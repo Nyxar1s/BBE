@@ -41,6 +41,7 @@ create table if not exists public.bookings (
     id                uuid primary key default gen_random_uuid(),
     full_name         text not null check (char_length(full_name) between 1 and 120),
     email             text not null check (email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
+    phone             text,
     event_type        text not null check (char_length(event_type) <= 60),
     service_package   text not null check (service_package in ('Full Service', 'Half Service')),
     event_date        date not null,
@@ -50,6 +51,7 @@ create table if not exists public.bookings (
     meeting_location  text check (char_length(meeting_location) <= 80),
     details           text check (char_length(details) <= 5000),
     service_details   jsonb check (service_details is null or pg_column_size(service_details) <= 8000),
+    consented_at      timestamptz,
     status            public.booking_status not null default 'Pending',
     created_at        timestamptz not null default now(),
     updated_at        timestamptz not null default now()
@@ -61,6 +63,13 @@ create index if not exists bookings_service_package_idx on public.bookings (serv
 
 -- For projects created before separate service forms existed:
 alter table public.bookings add column if not exists service_details jsonb;
+
+-- Contact number and privacy consent (same as migration 003):
+alter table public.bookings add column if not exists phone text;
+alter table public.bookings add column if not exists consented_at timestamptz;
+alter table public.bookings drop constraint if exists bookings_phone_format;
+alter table public.bookings add constraint bookings_phone_format
+    check (phone is null or phone ~ '^\+?\(?[0-9][0-9 ()-]{6,19}$');
 
 
 -- ---------------------------------------------------------------------

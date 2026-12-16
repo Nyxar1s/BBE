@@ -15,6 +15,7 @@
 1. Create a project at <https://supabase.com>.
 2. In **SQL Editor**, run all of `supabase/schema.sql`.
    If your project was set up before the separate Full Service and Half Service forms existed, also run `supabase/migrations/002_service_details.sql`.
+   If it was set up before the contact number and privacy consent fields, run `supabase/migrations/003_phone_and_consent.sql`.
 3. Go to **Authentication → Users → Add user**, enter the owner's email and password, and tick *Auto Confirm User*. Then run:
    ```sql
    insert into public.admins (id, email)

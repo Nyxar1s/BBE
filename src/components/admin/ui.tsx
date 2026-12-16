@@ -133,6 +133,7 @@ export function BookingTable({ bookings, columns, empty }: { bookings: Booking[]
               {b.full_name}
             </Link>
             <div className="text-[13px] text-muted">{b.email}</div>
+            {b.phone && <div className="text-[13px] text-muted">{b.phone}</div>}
           </>
         );
       case "event":

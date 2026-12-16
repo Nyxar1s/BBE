@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Gem, Sparkles } from "lucide-react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { submitBooking, type BookingFormState } from "@/app/actions";
@@ -209,6 +210,24 @@ function ServiceForm({ service, schedulingUrl }: { service: ServicePackage; sche
             <input id={id("email")} name="email" type="email" className="field" required maxLength={254} autoComplete="email" placeholder="you@email.com" {...a11y("email")} />
             {err("email")}
           </div>
+          <div className="mb-4">
+            <label className="label" htmlFor={id("phone")}>Contact Number<Req /></label>
+            <input
+              id={id("phone")}
+              name="phone"
+              type="tel"
+              inputMode="tel"
+              className="field"
+              required
+              maxLength={20}
+              pattern="\+?\(?[0-9][0-9 \(\)\-]{6,19}"
+              title="Digits only, with optional +, spaces, dashes or brackets, e.g. 0917 123 4567"
+              autoComplete="tel"
+              placeholder="e.g. 0917 123 4567"
+              {...a11y("phone")}
+            />
+            {err("phone")}
+          </div>
         </div>
       </fieldset>
 
@@ -316,6 +335,33 @@ function ServiceForm({ service, schedulingUrl }: { service: ServicePackage; sche
       <div className="mb-6">
         <label className="label" htmlFor={id("details")}>Additional Details</label>
         <textarea id={id("details")} name="details" maxLength={5000} className="field min-h-[110px] resize-y" placeholder="Anything else we should know: venue, ideas, questions…" />
+      </div>
+
+      <div className="mb-6">
+        <label className="flex cursor-pointer items-start gap-3 text-[13.5px] text-muted">
+          <input
+            id={id("consent")}
+            type="checkbox"
+            name="consent"
+            value="yes"
+            required
+            className="mt-0.5 h-4 w-4 shrink-0 accent-gold"
+            {...a11y("consent")}
+          />
+          <span>
+            I agree to the{" "}
+            <Link href="/terms" target="_blank" className="font-semibold text-gold-strong underline-offset-2 hover:underline">
+              Terms and Conditions
+            </Link>{" "}
+            and have read the{" "}
+            <Link href="/privacy" target="_blank" className="font-semibold text-gold-strong underline-offset-2 hover:underline">
+              Data Privacy Notice
+            </Link>
+            . I consent to BBE using my details to respond to this request.
+            <Req />
+          </span>
+        </label>
+        {err("consent")}
       </div>
 
       <button
