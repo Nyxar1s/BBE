@@ -65,10 +65,7 @@ export default async function HomePage() {
             <img src={HERO_IMAGE} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" />
             <div className="absolute inset-0 -z-10 bg-gradient-to-b from-black/55 via-black/45 to-black/65" />
             <div className="max-w-[780px] text-white">
-              <span className="inline-block rounded-full border border-white/30 bg-white/10 px-4 py-1.5 text-[12px] font-semibold tracking-[0.18em] text-[#f3d98a] uppercase backdrop-blur-sm">
-                We Create. You Celebrate.
-              </span>
-              <h1 className="mt-5 font-sans text-[38px] leading-[1.1] font-extrabold tracking-tight drop-shadow-sm sm:text-[56px]">
+              <h1 className="font-sans text-[38px] leading-[1.1] font-extrabold tracking-tight drop-shadow-sm sm:text-[56px]">
                 Plan Weddings, Debuts &amp; Celebrations <span className="text-[#f0d27a]">with Ease</span>
               </h1>
               <p className="mx-auto mt-4 max-w-[560px] text-[16px] text-white/85">

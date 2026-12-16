@@ -15,7 +15,7 @@ export function SiteFooter() {
               BBE
             </span>
           </div>
-          <p className="mt-3 max-w-[300px]">Helping couples and clients turn their event ideas into memorable celebrations.</p>
+          <p className="mt-3 max-w-[300px]">Events That Tugs at Heart</p>
         </div>
         <div>
           <h3 className="mb-3 font-sans text-[13px] font-bold tracking-[0.14em] text-fg uppercase">Services</h3>
@@ -43,7 +43,7 @@ export function SiteFooter() {
             </li>
             <li className="flex items-center gap-2">
               <Phone className="h-4 w-4 shrink-0 text-gold" />
-              {BUSINESS.phone}
+              <a href={`tel:${BUSINESS.phone.replace(/\s/g, "")}`} className="hover:text-gold">{BUSINESS.phone}</a>
             </li>
             <li className="flex items-center gap-2">
               <MapPin className="h-4 w-4 shrink-0 text-gold" />

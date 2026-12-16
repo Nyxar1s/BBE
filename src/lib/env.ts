@@ -17,8 +17,8 @@ export const SCHEDULING_URL = process.env.NEXT_PUBLIC_SCHEDULING_URL || "";
 
 export const BUSINESS = {
   name: "BBE",
-  email: "hello@bbeevents.com",
-  phone: "+63 900 000 0000",
+  email: "blessbridalevents@gmail.com",
+  phone: "0917 770 1499",
   location: "Cagayan de Oro City, Philippines",
 };
 
