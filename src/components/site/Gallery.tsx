@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 type Photo = { image_url: string; caption: string; description: string | null };
 
@@ -23,6 +24,7 @@ const getServerColumns = () => 3;
  */
 export function Gallery({ photos }: { photos: Photo[] }) {
   const [visible, setVisible] = useState(INITIAL);
+  const [open, setOpen] = useState<number | null>(null);
   const columnCount = useSyncExternalStore(subscribe, getColumns, getServerColumns);
 
   const shown = photos.slice(0, visible);
@@ -61,12 +63,21 @@ export function Gallery({ photos }: { photos: Photo[] }) {
                   </span>
                 </figcaption>
 
-                <span className="pointer-events-none absolute inset-0 rounded-2xl ring-0 ring-gold transition group-hover:ring-2" />
+                {/* The whole photo is a button: click, tap, or focus it and press Enter to enlarge. */}
+                <button
+                  type="button"
+                  onClick={() => setOpen(i)}
+                  aria-label={`View larger: ${p.caption || "BBE event"}`}
+                  className="absolute inset-0 cursor-zoom-in rounded-2xl outline-none"
+                />
+                <span className="pointer-events-none absolute inset-0 rounded-2xl ring-0 ring-gold transition group-hover:ring-2 group-has-[:focus-visible]:ring-[3px]" />
               </figure>
             ))}
           </div>
         ))}
       </div>
+
+      {open !== null && <Lightbox photos={photos} index={open} onChange={setOpen} onClose={() => setOpen(null)} />}
 
       {photos.length > INITIAL && (
         <div className="mt-10 flex flex-wrap justify-center gap-3">
@@ -90,5 +101,110 @@ export function Gallery({ photos }: { photos: Photo[] }) {
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * Full-screen view of one photo. Uses a modal <dialog>, so focus stays inside it, Esc closes it,
+ * and focus returns to the photo that was clicked. Arrow keys and swipes move between photos.
+ */
+function Lightbox({
+  photos,
+  index,
+  onChange,
+  onClose,
+}: {
+  photos: Photo[];
+  index: number;
+  onChange: (i: number) => void;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const touchX = useRef<number | null>(null);
+  const p = photos[index];
+  const many = photos.length > 1;
+  const go = useCallback((step: number) => onChange((index + step + photos.length) % photos.length), [index, onChange, photos.length]);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    const root = document.documentElement;
+    const prev = root.style.overflow;
+    root.style.overflow = "hidden"; // keep the page behind from scrolling
+    // Don't call dialog.close() here: it fires "close", which would unmount the lightbox again.
+    // React removes the dialog from the page when it unmounts, which ends the modal anyway.
+    return () => {
+      root.style.overflow = prev;
+    };
+  }, []);
+
+  return (
+    <dialog
+      ref={ref}
+      aria-label={p.caption || "BBE event photo"}
+      onClose={onClose}
+      onClick={(e) => e.target === e.currentTarget && onClose()} // click outside the photo
+      onKeyDown={(e) => {
+        if (!many) return;
+        if (e.key === "ArrowRight") go(1);
+        if (e.key === "ArrowLeft") go(-1);
+      }}
+      onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
+      onTouchEnd={(e) => {
+        if (touchX.current === null || !many) return;
+        const dx = e.changedTouches[0].clientX - touchX.current;
+        if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
+        touchX.current = null;
+      }}
+      className="lightbox fixed inset-0 m-0 hidden h-full open:flex max-h-none w-full max-w-none items-center justify-center bg-transparent p-4 text-white backdrop:bg-black/85 backdrop:backdrop-blur-sm sm:p-10"
+    >
+      <figure className="pointer-events-none flex max-h-full max-w-full flex-col items-center">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          key={p.image_url}
+          src={p.image_url}
+          alt={p.caption || "BBE event"}
+          className="lightbox-img pointer-events-auto max-h-[calc(100vh-9rem)] max-w-full rounded-xl object-contain shadow-2xl"
+        />
+        <figcaption className="mt-4 text-center">
+          <div className="text-[18px] font-bold tracking-tight">{p.caption}</div>
+          <div className="text-[13.5px] text-white/75">
+            {p.description || "By BBE"}
+            {many && <span className="ml-2 text-white/50">· {index + 1} / {photos.length}</span>}
+          </div>
+        </figcaption>
+      </figure>
+
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Close"
+        autoFocus
+        className="absolute top-4 right-4 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 transition hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
+      >
+        <X className="h-5 w-5" />
+      </button>
+      {many && (
+        <>
+          <button
+            type="button"
+            onClick={() => go(-1)}
+            aria-label="Previous photo"
+            className="absolute top-1/2 left-2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 transition hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none sm:left-5"
+          >
+            <ChevronLeft className="h-6 w-6" />
+          </button>
+          <button
+            type="button"
+            onClick={() => go(1)}
+            aria-label="Next photo"
+            className="absolute top-1/2 right-2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 transition hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none sm:right-5"
+          >
+            <ChevronRight className="h-6 w-6" />
+          </button>
+        </>
+      )}
+    </dialog>
   );
 }
