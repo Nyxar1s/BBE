@@ -27,9 +27,9 @@ export function SiteFooter() {
         <div>
           <h3 className="mb-3 font-sans text-[13px] font-bold tracking-[0.14em] text-fg uppercase">Explore</h3>
           <ul className="space-y-2">
-            <li><Link href="/#process" className="hover:text-gold">How It Works</Link></li>
             <li><Link href="/#gallery" className="hover:text-gold">Our Events</Link></li>
-            <li><Link href="/#services" className="hover:text-gold">Services</Link></li>
+            <li><Link href="/#process" className="hover:text-gold">How It Works</Link></li>
+            <li><Link href="/services" className="hover:text-gold">Services</Link></li>
             <li><Link href="/faq" className="hover:text-gold">FAQ</Link></li>
             <li><Link href="/book" className="hover:text-gold">Book Now</Link></li>
           </ul>

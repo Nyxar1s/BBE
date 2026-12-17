@@ -3,25 +3,37 @@
 import { Menu, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 const LINKS = [
   { href: "/#home", label: "Home" },
-  { href: "/#process", label: "How It Works" },
   { href: "/#gallery", label: "Our Events" },
-  { href: "/#services", label: "Services" },
+  { href: "/#process", label: "How It Works" },
+  { href: "/services", label: "Services" },
   { href: "/faq", label: "FAQ" },
   { href: "#contact", label: "Contact" },
 ];
 
 export function SiteNav() {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+
+  /** Already on the homepage: glide back to the top instead of jumping there. */
+  function onLogoClick(e: React.MouseEvent<HTMLAnchorElement>) {
+    if (pathname !== "/" || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    setOpen(false);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+    if (window.location.hash) history.replaceState(null, "", "/");
+  }
 
   return (
     <nav className="sticky top-0 z-50 border-b border-line bg-surface/90 backdrop-blur-md">
       <div className="mx-auto flex h-[72px] max-w-[1200px] items-center justify-between px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2.5">
+        <Link href="/" onClick={onLogoClick} className="flex items-center gap-2.5">
           <Image src="/logo.png" alt="BBE logo" width={36} height={36} className="h-9 w-9 rounded-lg object-cover" priority />
           <span className="text-[19px] font-extrabold tracking-tight text-fg">
             BBE
