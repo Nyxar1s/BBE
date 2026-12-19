@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/site/LegalPage";
-import { SERVICES } from "@/lib/content";
+import { SERVICES, WEDDING_PACKAGES } from "@/lib/content";
 import { BUSINESS } from "@/lib/env";
 import { bookingHref } from "@/lib/services";
 
@@ -13,6 +13,8 @@ export const metadata: Metadata = {
 const full = SERVICES.find((s) => s.name === "Full Service")!;
 const half = SERVICES.find((s) => s.name === "Half Service")!;
 
+const [basic, premium] = WEDDING_PACKAGES;
+
 const FAQS: { q: string; a: React.ReactNode }[] = [
   {
     q: "What events do you plan?",
@@ -23,12 +25,12 @@ const FAQS: { q: string; a: React.ReactNode }[] = [
     a: `We're based in ${BUSINESS.location}.`,
   },
   {
-    q: "What's the difference between Full Service and Half Service?",
+    q: "Which service is right for me?",
     a: (
       <>
         <strong>Full Service</strong> is complete planning and coordination, from your first meeting to the last dance, with a dedicated Lead
         Planner. <strong>Half Service</strong> is for clients who have already booked at least half of their suppliers and need help finishing
-        the rest, plus full coordination on the day itself.
+        the rest, plus full coordination on the day itself. With a <strong>Customized Package</strong>, you choose only the services and suppliers you need.
       </>
     ),
   },
@@ -36,14 +38,24 @@ const FAQS: { q: string; a: React.ReactNode }[] = [
     q: "How much do your services cost?",
     a: (
       <>
-        Full Service starts at ₱{full.price} and Half Service starts at ₱{half.price}. Your final price depends on your event, and we agree on
+        Full Service starts at ₱{full.price} and Half Service starts at ₱{half.price}. A Customized Package is priced by what you choose. The
+        Basic Wedding Package is ₱{basic.price} and the Premium Wedding Package is ₱{premium.price}. Your final price depends on your event, and we agree on
         it with you before anything is confirmed.
       </>
     ),
   },
   {
+    q: "What's in the wedding packages?",
+    a: (
+      <>
+        Both cover attire, hair and makeup, decoration, prenup, photo and video, cake and full coordination. Premium adds a first-user gown and
+        suit, airbrush makeup, a photo booth, and a dessert or cocktail station. <Link href="/services#packages">See the full lists</Link>.
+      </>
+    ),
+  },
+  {
     q: "Who will be there on the day?",
-    a: "A head coordinator with 5–7 assistants, supporting the couple and entourage from preparation through to the reception.",
+    a: "With Full Service and Half Service, a head coordinator with 5–7 assistants, supporting the couple and entourage from preparation through to the reception.",
   },
   {
     q: "Do I need an account to book?",

@@ -47,7 +47,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
       <ServiceTabs basePath="/admin/bookings" params={{ q, status, service }} counts={counts} />
       <Panel>
         <FilterBar
-          placeholder="Search name, email or event…"
+          placeholder="Search name, email, phone or event…"
           selects={[
             { name: "status", label: "Filter by status", options: [{ value: "", label: "All statuses" }, ...STATUSES.map((s) => ({ value: s, label: s }))] },
           ]}

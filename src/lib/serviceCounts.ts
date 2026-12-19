@@ -1,6 +1,6 @@
 import "server-only";
 import type { createClient } from "@/lib/supabase/server";
-import type { BookingStatus, ServicePackage } from "@/lib/types";
+import { SERVICE_PACKAGES, type BookingStatus, type ServicePackage } from "@/lib/types";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -16,6 +16,6 @@ export async function serviceCounts(
     const { count } = await q;
     return count ?? 0;
   };
-  const [all, full, half] = await Promise.all([count(), count("Full Service"), count("Half Service")]);
-  return { all, "Full Service": full, "Half Service": half };
+  const [all, ...each] = await Promise.all([count(), ...SERVICE_PACKAGES.map((s) => count(s))]);
+  return { all, ...Object.fromEntries(SERVICE_PACKAGES.map((s, i) => [s, each[i]])) } as Record<ServicePackage | "all", number>;
 }

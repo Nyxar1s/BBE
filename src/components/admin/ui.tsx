@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { readBooking } from "@/lib/bookings";
 import { formatAgo, formatDate, formatStamp } from "@/lib/format";
 import { SERVICE_PACKAGES, type Booking, type BookingStatus, type ServicePackage } from "@/lib/types";
 
@@ -15,22 +16,30 @@ export function StatusPill({ status }: { status: BookingStatus }) {
   return <span className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-bold tracking-wide whitespace-nowrap uppercase ${PILL[status]}`}>{status}</span>;
 }
 
-/** Shows which service a booking is for: solid gold = Full, outlined = Half. */
+const SERVICE_SHORT: Record<ServicePackage, string> = {
+  "Full Service": "Full",
+  "Half Service": "Half",
+  "Customized Package": "Custom",
+  "Basic Wedding Package": "Basic",
+  "Premium Wedding Package": "Premium",
+};
+
+/** Shows which service a booking is for. Full and Premium are solid gold, the rest outlined. */
 export function ServicePill({ service }: { service: ServicePackage }) {
-  const full = service === "Full Service";
+  const solid = service === "Full Service" || service === "Premium Wedding Package";
   return (
     <span
       className={`inline-block rounded-md px-2 py-0.5 text-[11px] font-bold tracking-wide whitespace-nowrap uppercase ${
-        full ? "bg-gradient-to-br from-gold-strong to-gold text-ink" : "border border-gold/60 text-gold-strong"
+        solid ? "bg-gradient-to-br from-gold-strong to-gold text-ink" : "border border-gold/60 text-gold-strong"
       }`}
     >
-      {full ? "Full" : "Half"}
+      {SERVICE_SHORT[service] ?? service}
     </span>
   );
 }
 
 /**
- * All / Full Service / Half Service filter tabs. Kept in the URL (?service=…)
+ * Filter tabs: all, then one per service or package. Kept in the URL (?service=…)
  * alongside any other filters on the page.
  */
 export function ServiceTabs({
@@ -121,7 +130,8 @@ const HEAD: Record<Column, { label: string; className?: string }> = {
 };
 
 /** Table of bookings; each row links to the booking's detail page. */
-export function BookingTable({ bookings, columns, empty }: { bookings: Booking[]; columns: Column[]; empty: string }) {
+export function BookingTable({ bookings: rows, columns, empty }: { bookings: Booking[]; columns: Column[]; empty: string }) {
+  const bookings = rows.map((row) => readBooking(row).booking);
   if (!bookings.length) return <p className="px-5 py-10 text-center text-muted">{empty}</p>;
 
   const cell = (b: Booking, c: Column) => {

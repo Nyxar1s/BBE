@@ -3,8 +3,9 @@ import { notFound } from "next/navigation";
 import { Panel, ServicePill, StatusPill } from "@/components/admin/ui";
 import { acknowledgementText } from "@/lib/acknowledgement";
 import { requireAdmin } from "@/lib/auth";
+import { readBooking } from "@/lib/bookings";
+import { inclusionsFor } from "@/lib/content";
 import { adminDisplayName, formatDate, formatStamp, formatTime } from "@/lib/format";
-import { serviceDetailRows } from "@/lib/services";
 import type { Booking, StatusChange } from "@/lib/types";
 import { ContactActions, StatusControl } from "./BookingActions";
 
@@ -32,7 +33,7 @@ function Details({ rows }: { rows: [string, React.ReactNode][] }) {
       {rows.map(([k, v]) => (
         <div key={k} className="contents">
           <dt className="text-[11px] font-semibold tracking-[0.14em] text-muted uppercase sm:pt-0.5">{k}</dt>
-          <dd className="mb-2.5 font-medium break-words sm:mb-0">{v}</dd>
+          <dd className="mb-2.5 font-medium break-words whitespace-pre-line sm:mb-0">{v}</dd>
         </div>
       ))}
     </dl>
@@ -55,9 +56,9 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
   ]);
   if (!booking) notFound();
 
-  const b = booking as Booking;
+  const { booking: b, answers: serviceRows } = readBooking(booking as Booking);
+  const included = inclusionsFor(b.service_package);
   const changes = (history ?? []) as unknown as StatusChange[];
-  const serviceRows = serviceDetailRows(b.service_package, b.service_details);
   const meeting = [b.meeting_date ? formatDate(b.meeting_date) : "", formatTime(b.meeting_time)].filter(Boolean).join(" at ");
 
   return (
@@ -99,13 +100,29 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
 
           <Panel title={`${b.service_package} details`}>
             <div className="p-5">
-              {serviceRows.length ? (
-                <Details rows={serviceRows} />
-              ) : (
-                <p className="text-sm text-muted">
+              <Details rows={[["Price", included.price], ...serviceRows]} />
+              {!serviceRows.length && (
+                <p className="mt-3 text-sm text-muted">
                   No service-specific answers saved. This booking was sent before the separate service forms, or its answers
                   are in &ldquo;Additional details&rdquo; below.
                 </p>
+              )}
+              {included.groups.length > 0 && (
+                <details className="mt-5 rounded-lg border border-gold/25">
+                  <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-gold-strong">What this includes</summary>
+                  <div className="grid gap-x-6 gap-y-4 px-4 pt-1 pb-4 sm:grid-cols-2">
+                    {included.groups.map((g) => (
+                      <div key={g.title}>
+                        <h3 className="mb-1 font-sans text-[13px] font-bold">{g.title}</h3>
+                        <ul className="list-disc space-y-0.5 pl-4 text-[13px] text-muted marker:text-gold">
+                          {g.items.map((item) => (
+                            <li key={item}>{item}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                </details>
               )}
             </div>
           </Panel>
@@ -115,7 +132,6 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
               <Details
                 rows={[
                   ["Event type", b.event_type],
-                  ["Service package", b.service_package],
                   ["Preferred date", formatDate(b.event_date)],
                   ["Guests", b.guest_count ?? "Not specified"],
                   ["Meeting date & time", meeting || "No preference"],

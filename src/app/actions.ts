@@ -4,7 +4,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { sendNewBookingEmails, type NewBooking } from "@/lib/email";
 import { isSupabaseConfigured } from "@/lib/env";
-import { BUDGET_RANGES, SUPPLIER_TYPES, VENUE_STATUSES, serviceDetailRows, type ServiceDetails } from "@/lib/services";
+import { BOOTH_CHOICES, BUDGET_RANGES, CUSTOM_OPTIONS, STATION_CHOICES, SUPPLIER_TYPES, VENUE_STATUSES, isWeddingPackage, serviceDetailRows, type ServiceDetails } from "@/lib/services";
 import { createPublicClient } from "@/lib/supabase/server";
 import { EVENT_TYPES, MEETING_LOCATIONS, SERVICE_PACKAGES } from "@/lib/types";
 
@@ -52,6 +52,7 @@ const CommonSchema = z.object({
 const FullServiceSchema = z.object({
   budget: z.enum(BUDGET_RANGES, { errorMap: () => ({ message: "Please choose a budget range." }) }),
   venue_status: z.enum(VENUE_STATUSES, { errorMap: () => ({ message: "Please tell us about your venue." }) }),
+  venue: optionalText(200),
   theme: optionalText(200),
 });
 
@@ -60,7 +61,27 @@ const HalfServiceSchema = z.object({
     .array(z.enum(SUPPLIER_TYPES))
     .min(1, "Please tick the suppliers you've already booked.")
     .max(SUPPLIER_TYPES.length),
+  venue: optionalText(200),
   remaining_help: optionalText(1000),
+});
+
+const CustomSchema = z.object({
+  needed_services: z.array(z.enum(CUSTOM_OPTIONS)).min(1, "Please tick at least one service or supplier you need.").max(CUSTOM_OPTIONS.length),
+  budget: FullServiceSchema.shape.budget,
+  venue: optionalText(200),
+  custom_request: optionalText(1000),
+});
+
+const WeddingPackageSchema = FullServiceSchema.pick({ venue_status: true, theme: true }).extend({
+  couple_names: z.string().trim().min(3, "Please enter the names of the bride and groom.").max(200),
+  ceremony_venue: optionalText(200),
+  reception_venue: optionalText(200),
+  prenup_date: z.union([z.literal(""), ymd]).transform((v) => v || null),
+});
+
+const PremiumPackageSchema = WeddingPackageSchema.extend({
+  booth: z.enum(BOOTH_CHOICES, { errorMap: () => ({ message: "Please choose a photo booth." }) }),
+  station: z.enum(STATION_CHOICES, { errorMap: () => ({ message: "Please choose a station." }) }),
 });
 
 /** Yesterday in Manila, giving clients in other timezones a day of slack. */
@@ -91,11 +112,23 @@ export async function submitBooking(formData: FormData): Promise<BookingFormStat
   const service = str("service_package");
   const specific =
     service === "Full Service"
-      ? FullServiceSchema.safeParse({ budget: str("budget"), venue_status: str("venue_status"), theme: str("theme") })
-      : HalfServiceSchema.safeParse({
-          booked_suppliers: formData.getAll("booked_suppliers").map(String),
-          remaining_help: str("remaining_help"),
-        });
+      ? FullServiceSchema.safeParse({ budget: str("budget"), venue_status: str("venue_status"), venue: str("venue"), theme: str("theme") })
+      : service === "Customized Package"
+        ? CustomSchema.safeParse({
+            needed_services: formData.getAll("needed_services").map(String),
+            budget: str("budget"),
+            venue: str("venue"),
+            custom_request: str("custom_request"),
+          })
+        : isWeddingPackage(service)
+          ? (service === "Premium Wedding Package" ? PremiumPackageSchema : WeddingPackageSchema).safeParse(
+              Object.fromEntries(Object.keys(PremiumPackageSchema.shape).map((k) => [k, str(k)])),
+            )
+          : HalfServiceSchema.safeParse({
+              booked_suppliers: formData.getAll("booked_suppliers").map(String),
+              venue: str("venue"),
+              remaining_help: str("remaining_help"),
+            });
 
   const fieldErrors = {
     ...(common.success ? {} : collectErrors(common.error.issues)),
@@ -106,12 +139,19 @@ export async function submitBooking(formData: FormData): Promise<BookingFormStat
   }
 
   const { consent: _consent, ...data } = common.data;
+  if (isWeddingPackage(data.service_package)) data.event_type = "Wedding";
   const minDate = earliestAllowedDate();
   if (data.event_date < minDate) {
     return { status: "error", message: CHECK_FIELDS, fieldErrors: { event_date: "The event date can't be in the past." } };
   }
   if (data.meeting_date && data.meeting_date < minDate) {
     return { status: "error", message: CHECK_FIELDS, fieldErrors: { meeting_date: "The meeting date can't be in the past." } };
+  }
+
+  if ("prenup_date" in specific.data && specific.data.prenup_date) {
+    const prenup = specific.data.prenup_date;
+    if (prenup < minDate) return { status: "error", message: CHECK_FIELDS, fieldErrors: { prenup_date: "The prenup date can't be in the past." } };
+    if (prenup > data.event_date) return { status: "error", message: CHECK_FIELDS, fieldErrors: { prenup_date: "The prenup date should be before the wedding." } };
   }
 
   // The id is generated here so the owner's email can link straight to the booking.
@@ -125,10 +165,10 @@ export async function submitBooking(formData: FormData): Promise<BookingFormStat
   const db = createPublicClient();
   let { error } = await db.from("bookings").insert(booking);
 
-  // If migrations 002/003 haven't been run yet, the newer columns won't exist.
+  // If migration 004 hasn't been run yet, the newer columns won't exist.
   // Save those answers inside "details" instead so no booking is lost.
   if (error && /service_details|phone|consented_at/.test(error.message)) {
-    console.warn("bookings is missing newer columns: run supabase/migrations/002_service_details.sql and 003_phone_and_consent.sql");
+    console.warn("bookings is missing newer columns: run supabase/migrations/004_albums_and_packages.sql");
     const { service_details, phone, consented_at, ...rest } = booking;
     const extra = [
       `Contact number: ${phone}`,

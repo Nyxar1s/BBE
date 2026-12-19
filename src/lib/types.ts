@@ -4,7 +4,13 @@ export type BookingStatus = (typeof STATUSES)[number];
 export const ACTIVE_STATUSES: BookingStatus[] = ["Pending", "Contacted", "Confirmed"];
 export const PAST_STATUSES: BookingStatus[] = ["Completed", "Rejected", "Cancelled"];
 
-export const SERVICE_PACKAGES = ["Full Service", "Half Service"] as const;
+export const SERVICE_PACKAGES = [
+  "Full Service",
+  "Half Service",
+  "Customized Package",
+  "Basic Wedding Package",
+  "Premium Wedding Package",
+] as const;
 export type ServicePackage = (typeof SERVICE_PACKAGES)[number];
 
 export const EVENT_TYPES = ["Wedding", "Birthday", "Debut", "Corporate Event", "Other"] as const;
@@ -48,7 +54,21 @@ export type GalleryPhoto = {
   is_published: boolean;
   sort_order: number;
   uploaded_at: string;
+  album_id?: string | null;
 };
+
+export type Album = {
+  id: string;
+  title: string;
+  description: string | null;
+  event_date: string | null; // YYYY-MM-DD
+  is_published: boolean;
+  sort_order: number;
+  created_at: string;
+};
+
+/** An album as shown on the public website: photo addresses only, cover first. */
+export type PublicAlbum = Pick<Album, "id" | "title" | "description" | "event_date"> & { photos: string[] };
 
 export function isStatus(value: unknown): value is BookingStatus {
   return typeof value === "string" && (STATUSES as readonly string[]).includes(value);

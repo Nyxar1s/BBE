@@ -103,10 +103,16 @@ export async function sendNewBookingEmails(b: NewBooking): Promise<void> {
         para(esc(ack.thanks)) +
         para(`${esc(k.before)}<strong>${esc(k.pkg)}</strong>${esc(k.middle)}<strong>${esc(k.date)}</strong>${esc(k.after)}`) +
         para(esc(ack.review)) +
+        para(esc(ack.questions)) +
         (SCHEDULING_URL
           ? para(`Want to lock in a consultation time? <a href="${esc(SCHEDULING_URL)}" style="color:#9c7a24;font-weight:600">Pick a meeting slot</a>.`)
           : "") +
-        `<p style="margin:0;line-height:1.6">${esc(ack.signOff)}<br><strong>${esc(ack.sender)}</strong></p>`,
+        para(esc(ack.signOff)) +
+        para(`<strong>${esc(ack.sender)}</strong>`) +
+        `<p style="margin:14px 0 0;padding-top:14px;border-top:1px solid #e9dfc5;font-size:13px;line-height:1.7;color:#6b6154"><strong style="color:#1c1a15">Contact Information</strong><br>${ack.contact
+          .map((c) => `${esc(c.label)}: ${c.href ? `<a href="${esc(c.href)}" style="color:#9c7a24">${esc(c.value)}</a>` : esc(c.value)}`)
+          .join("<br>")}</p>` +
+        `<p style="margin:14px 0 0;line-height:1.6">${esc(ack.closing)}</p>`,
     ),
   };
 

@@ -6,30 +6,17 @@ import { SectionTitle } from "@/components/site/SectionTitle";
 import { darkBtn } from "@/components/site/ServiceCards";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteNav } from "@/components/site/SiteNav";
-import { HERO_IMAGE, PROCESS_STEPS, SAMPLE_PHOTOS, SERVICES } from "@/lib/content";
-import { isSupabaseConfigured } from "@/lib/env";
+import { HERO_IMAGE, PROCESS_STEPS, SERVICES } from "@/lib/content";
+import { getPublishedAlbums } from "@/lib/gallery";
 import { revealDelay } from "@/lib/reveal";
-import { createPublicClient } from "@/lib/supabase/server";
 
-// Rebuild the page at most every 5 minutes. Gallery changes in the admin also refresh it immediately.
-export const revalidate = 300;
-
-async function getPublishedPhotos() {
-  if (!isSupabaseConfigured) return SAMPLE_PHOTOS;
-  const { data, error } = await createPublicClient()
-    .from("gallery")
-    .select("image_url, caption, description")
-    .eq("is_published", true)
-    .order("sort_order", { ascending: true })
-    .order("uploaded_at", { ascending: false });
-  if (error) console.error("Gallery load failed:", error);
-  return data && data.length ? data : SAMPLE_PHOTOS;
-}
+// Always load the gallery fresh, so a deleted or unpublished photo is gone on the very next visit.
+export const dynamic = "force-dynamic";
 
 const STEP_ICONS: LucideIcon[] = [Search, MessageCircleHeart, Handshake, CalendarCheck];
 
 export default async function HomePage() {
-  const photos = await getPublishedPhotos();
+  const albums = await getPublishedAlbums();
 
   return (
     <div className="min-h-screen bg-bg text-fg">
@@ -62,8 +49,8 @@ export default async function HomePage() {
 
         {/* ---------------- 1. PORTFOLIO ---------------- */}
         <section id="gallery" className="mx-auto max-w-[1100px] px-4 py-20 sm:px-6">
-          <SectionTitle eyebrow="Portfolio" title="Our Previous Events" text="See some of the celebrations we have helped create." />
-          <Gallery photos={photos} />
+          <SectionTitle eyebrow="Portfolio" title="Our Previous Events" text="Open an album to see the celebrations we have helped create." />
+          <Gallery albums={albums} />
         </section>
 
         {/* ---------------- 2. HOW IT WORKS ---------------- */}
@@ -92,31 +79,31 @@ export default async function HomePage() {
 
         {/* ---------------- 3. SERVICES (summary; full details on /services) ---------------- */}
         <section className="mx-auto max-w-[1100px] px-4 py-20 sm:px-6">
-          <SectionTitle eyebrow="What We Offer" title="Choose Your Service" text="Two ways to work with us." />
-          <div className="grid gap-5 sm:grid-cols-2">
+          <SectionTitle eyebrow="What We Offer" title="Choose Your Service" text="Three ways to work with us, plus complete wedding packages." />
+          <div className="grid gap-5 lg:grid-cols-3">
             {SERVICES.map((s, i) => (
               <Link
                 key={s.name}
                 href="/services"
                 data-reveal
                 style={revealDelay(i, 2)}
-                className="lux-card group flex items-center justify-between gap-4 p-6 transition hover:border-gold/60"
+                className="lux-card group flex flex-col justify-between gap-4 p-6 transition hover:border-gold/60"
               >
                 <div>
                   <span className="text-[11px] font-bold tracking-[0.14em] text-gold uppercase">{s.subtitle}</span>
                   <h3 className="mt-1 font-sans text-[20px] font-extrabold tracking-tight">{s.name}</h3>
                   <p className="mt-1 text-[14px] text-muted">{s.summary}</p>
                 </div>
-                <div className="shrink-0 text-right">
-                  <div className="text-[20px] leading-none font-extrabold text-gold-strong">₱{s.price}</div>
-                  <div className="mt-1 text-[11px] text-muted">starting price</div>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-[20px] leading-none font-extrabold text-gold-strong">{s.price ? `₱${s.price}` : "Custom"}</span>
+                  <span className="text-[12px] text-muted">{s.price ? "starting price" : "price on request"}</span>
                 </div>
               </Link>
             ))}
           </div>
           <div className="mt-8 text-center">
             <Link href="/services" className={darkBtn}>
-              See full service details <ArrowRight className="h-4 w-4" />
+              See services and wedding packages <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
         </section>

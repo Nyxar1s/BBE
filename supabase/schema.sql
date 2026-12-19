@@ -43,7 +43,7 @@ create table if not exists public.bookings (
     email             text not null check (email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
     phone             text,
     event_type        text not null check (char_length(event_type) <= 60),
-    service_package   text not null check (service_package in ('Full Service', 'Half Service')),
+    service_package   text not null check (service_package in ('Full Service', 'Half Service', 'Customized Package', 'Basic Wedding Package', 'Premium Wedding Package')),
     event_date        date not null,
     guest_count       integer check (guest_count is null or guest_count between 1 and 100000),
     meeting_date      date,
@@ -152,6 +152,16 @@ create trigger bookings_log_status
 -- ---------------------------------------------------------------------
 -- 4. GALLERY
 -- ---------------------------------------------------------------------
+create table if not exists public.albums (
+    id            uuid primary key default gen_random_uuid(),
+    title         text not null check (char_length(title) between 1 and 120),
+    description   text check (char_length(description) <= 1000),
+    event_date    date,
+    is_published  boolean not null default false,
+    sort_order    integer not null default 0,
+    created_at    timestamptz not null default now()
+);
+
 create table if not exists public.gallery (
     id            uuid primary key default gen_random_uuid(),
     storage_path  text not null,
@@ -161,8 +171,14 @@ create table if not exists public.gallery (
     is_published  boolean not null default false,
     sort_order    integer not null default 0,
     uploaded_by   uuid references public.admins (id) on delete set null,
-    uploaded_at   timestamptz not null default now()
+    uploaded_at   timestamptz not null default now(),
+    album_id      uuid references public.albums (id) on delete cascade
 );
+
+-- For projects created before albums existed, run migration 004 as well:
+-- it also groups the existing photos into albums.
+alter table public.gallery add column if not exists album_id uuid references public.albums (id) on delete cascade;
+create index if not exists gallery_album_idx on public.gallery (album_id, sort_order);
 
 create index if not exists gallery_published_idx on public.gallery (is_published, sort_order, uploaded_at desc);
 
@@ -176,6 +192,9 @@ alter table public.admins                 enable row level security;
 alter table public.bookings               enable row level security;
 alter table public.booking_status_history enable row level security;
 alter table public.gallery                enable row level security;
+alter table public.albums                 enable row level security;
+grant select on public.albums to anon;
+grant select, insert, update, delete on public.albums to authenticated;
 
 -- admins: an admin can see the admin list (used to verify login)
 drop policy if exists "admins read" on public.admins;
@@ -204,10 +223,25 @@ drop policy if exists "admins read status history" on public.booking_status_hist
 create policy "admins read status history" on public.booking_status_history
     for select to authenticated using (public.is_admin());
 
--- gallery: public sees published photos; admins manage everything
+-- albums: public sees published albums; admins manage everything
+drop policy if exists "public reads published albums" on public.albums;
+create policy "public reads published albums" on public.albums
+    for select to anon, authenticated using (is_published or public.is_admin());
+
+drop policy if exists "admins manage albums" on public.albums;
+create policy "admins manage albums" on public.albums
+    for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- gallery: public sees shown photos in published albums; admins manage everything
 drop policy if exists "public reads published gallery" on public.gallery;
 create policy "public reads published gallery" on public.gallery
-    for select to anon, authenticated using (is_published or public.is_admin());
+    for select to anon, authenticated using (
+        public.is_admin()
+        or (is_published and (
+            album_id is null
+            or exists (select 1 from public.albums a where a.id = album_id and a.is_published)
+        ))
+    );
 
 drop policy if exists "admins manage gallery" on public.gallery;
 create policy "admins manage gallery" on public.gallery

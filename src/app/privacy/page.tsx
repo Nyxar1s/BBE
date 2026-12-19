@@ -26,7 +26,8 @@ export default function PrivacyPage() {
         <p>When you send a booking request, we collect:</p>
         <ul>
           <li>Your full name, email address and contact number.</li>
-          <li>Event details: event type, preferred date, number of guests, budget range, venue status, theme, and suppliers already booked.</li>
+          <li>Event details: event type, preferred date, number of guests, budget range, venue, theme, the services and suppliers you need or have booked, and package choices.</li>
+          <li>For wedding packages, the names of the bride and groom and your preferred prenup date.</li>
           <li>Your preferred meeting date, time and location, and anything you write under &ldquo;Additional details&rdquo;.</li>
           <li>The date and time you agreed to our Terms and Conditions and this notice.</li>
         </ul>

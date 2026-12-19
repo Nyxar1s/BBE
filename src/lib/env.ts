@@ -20,7 +20,18 @@ export const BUSINESS = {
   email: "blessbridalevents@gmail.com",
   phone: "0917 770 1499",
   location: "Cagayan de Oro City, Philippines",
+  /** The page's name as shown on the site, and its full address. Ones without an address stay hidden. */
+  socials: {
+    Facebook: { name: "Bless Bridal Events", url: "https://www.facebook.com/Blessbridalevents" },
+    Instagram: { name: "blessbridalevents", url: "https://www.instagram.com/blessbridalevents" },
+    TikTok: { name: "", url: "" },
+  },
 };
+
+/** Social pages that have been filled in above. */
+export const SOCIAL_LINKS = Object.entries(BUSINESS.socials)
+  .filter(([, page]) => page.url)
+  .map(([site, page]) => ({ site, ...page }));
 
 function toOrigin(value: string) {
   const trimmed = value.trim();

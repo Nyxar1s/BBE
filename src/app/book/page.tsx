@@ -8,7 +8,7 @@ import { serviceFromSlug } from "@/lib/services";
 
 export const metadata: Metadata = {
   title: "Book Your Event | BBE",
-  description: "Send a Full Service or Half Service booking request to BBE. No account needed.",
+  description: "Send a booking request to BBE for a planning service or wedding package. No account needed.",
 };
 
 export default async function BookPage({ searchParams }: { searchParams: Promise<{ service?: string }> }) {
@@ -30,7 +30,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
             Book Your <span className="text-gold">Event</span>
           </h1>
           <p className="mt-2 max-w-[620px] text-[15.5px] text-muted">
-            Choose your service and fill in its form. No account needed. We&apos;ll reply by email to plan the details together.
+            Choose a service or package and fill in its form. No account needed. We&apos;ll reply by email to plan the details together.
           </p>
         </div>
       </header>

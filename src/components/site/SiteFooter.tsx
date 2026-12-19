@@ -1,6 +1,7 @@
 import { Mail, MapPin, Phone } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { SocialLinks } from "@/components/site/SocialLinks";
 import { BUSINESS } from "@/lib/env";
 import { bookingHref } from "@/lib/services";
 
@@ -22,6 +23,8 @@ export function SiteFooter() {
           <ul className="space-y-2">
             <li><Link href={bookingHref("Full Service")} className="hover:text-gold">Full Service</Link></li>
             <li><Link href={bookingHref("Half Service")} className="hover:text-gold">Half Service</Link></li>
+            <li><Link href={bookingHref("Customized Package")} className="hover:text-gold">Customized Package</Link></li>
+            <li><Link href="/services#packages" className="hover:text-gold">Wedding Packages</Link></li>
           </ul>
         </div>
         <div>
@@ -49,6 +52,7 @@ export function SiteFooter() {
               <MapPin className="h-4 w-4 shrink-0 text-gold" />
               {BUSINESS.location}
             </li>
+            <SocialLinks />
           </ul>
         </div>
       </div>
